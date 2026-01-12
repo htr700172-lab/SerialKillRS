@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SerialKillRS | Psychological & Criminological Analysis of Serial Killers</title>
+<meta name="description" content="SerialKillRS es un sitio educativo que analiza la psicología, el contexto social y las consecuencias legales de los asesinos en serie más notorios del mundo, con un enfoque académico y educativo.">
+<style>
+:root { --bg:#0f0f12; --panel:#16161b; --text:#e6e6eb; --muted:#a0a0ad; --accent:#7a1f2b; --border:#24242b; }
+*{box-sizing:border-box;}
+body{margin:0;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background:var(--bg); color:var(--text); line-height:1.6;}
+header{position:sticky;top:0;z-index:10;background:rgba(15,15,18,.9);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);}
+.wrap{max-width:1200px;margin:auto;padding:16px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.brand{font-weight:800;letter-spacing:.5px;}
+.brand span{color:var(--accent);}
+.controls{display:flex;gap:8px;}
+button,select{background:var(--panel);color:var(--text);border:1px solid var(--border);padding:8px 10px;border-radius:8px;cursor:pointer;}
+button:hover{border-color:var(--accent);}
+main{padding:24px 0;}
+.grid{display:grid;grid-template-columns:1fr;gap:16px;}
+@media(min-width:900px){.grid{grid-template-columns:280px 1fr;}}
+.sidebar{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:12px;max-height:80vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--accent) var(--panel);}
+.sidebar h3{margin:8px 0 12px;}
+.sidebar .nav-buttons{display:flex;justify-content:space-between;margin-bottom:8px;}
+.list{list-style:none;padding:0;margin:0;}
+.list li{padding:8px;border-radius:8px;border:1px solid transparent;cursor:pointer;}
+.list li:hover,.list li.active{border-color:var(--accent);background:#121218;}
+.content{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;}
+.badge{border:1px solid var(--border);border-radius:999px;padding:4px 10px;color:var(--muted);}
+section{margin-top:16px;}
+section h4{margin-bottom:8px;}
+footer{border-top:1px solid var(--border);margin-top:24px;}
+.warning{border-left:4px solid var(--accent);padding:12px;background:#121218;border-radius:8px;}
+.hero{display:block;}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap topbar">
+<div class="brand">Serial<span>Kill</span>RS</div>
+<div class="controls">
+<button onclick="setLang('es')">ES</button>
+<button onclick="setLang('en')">EN</button>
+</div>
+</div>
+</header>
+<main class="wrap">
+<div class="warning" id="disclaimer"></div>
+<div class="grid">
+<aside class="sidebar">
+<h3 id="listTitle"></h3>
+<div class="nav-buttons">
+<button onclick="prevKiller()">↑</button>
+<button onclick="nextKiller()">↓</button>
+</div>
+<ul class="list" id="killerList"></ul>
+</aside>
+<article class="content" id="content"></article>
+</div>
+</main>
+<footer class="wrap">
+<p id="footerText"></p>
+</footer>
+<script>
+const i18n={
+  es:{disclaimer:'⚠️ Contenido educativo y de análisis. No glorifica la violencia.',listTitle:'Asesinos en serie (Top 20)',footer:'SerialKillRS · Análisis psicológico y criminológico · Uso educativo',sections:{intro:'Introducción',psycho:'Perfil psicológico',social:'Contexto social',patterns:'Patrones de conducta',legal:'Consecuencias legales',analysis:'Análisis criminológico ampliado'}},
+  en:{disclaimer:'⚠️ Educational and analytical content. Does not glorify violence.',listTitle:'Serial Killers (Top 20)',footer:'SerialKillRS · Psychological & criminological analysis · Educational use',sections:{intro:'Introduction',psycho:'Psychological profile',social:'Social context',patterns:'Behavioral patterns',legal:'Legal consequences',analysis:'Extended criminological analysis'}}
+};
+let lang='es';
+let currentIndex=0;
+
+const killersData={
+'Ted Bundy':{intro:'Ted Bundy (1946–1989) fue un asesino estadounidense activo en los 70.',psycho:'Psicopatía, manipulación, encanto superficial, narcisismo, ausencia de empatía.',social:'Creció en un hogar complejo con conflictos de identidad y relaciones inestables.',patterns:'Engaño, selección de víctimas jóvenes, movilidad geográfica, escalada progresiva.',legal:'Condenado a muerte y ejecutado en 1989.',victims:'30+ confirmadas'},
+'Jeffrey Dahmer':{intro:'Jeffrey Dahmer (1960–1994) actuó entre 1978-1991.',psycho:'Rasgos antisociales, compulsividad, déficit empático, planificación de crímenes.',social:'Infancia aislada y conflictos familiares.',patterns:'Repetición de conducta, ocultamiento prolongado.',legal:'Condenado a múltiples cadenas perpetuas.',victims:'17 confirmadas'},
+'John Wayne Gacy':{intro:'John Wayne Gacy (1942–1994), activo en los 70.',psycho:'Narcisista, antisocial, doble vida.',social:'Participación social alta que redujo sospechas.',patterns:'Control coercitivo y ocultamiento sistemático.',legal:'Ejecutado en 1994.',victims:'33 confirmadas'},
+'Richard Ramirez':{intro:'Richard Ramirez (1960–2013), California, 80s.',psycho:'Impulsivo, antisocial, desinhibido.',social:'Exposición temprana a violencia.',patterns:'Ataques oportunistas, sin patrón geográfico.',legal:'Murió en prisión.',victims:'13 confirmadas'},
+'Aileen Wuornos':{intro:'Aileen Wuornos (1956–2002), finales 80.',psycho:'Trauma severo, trastornos de personalidad.',social:'Abuso y abandono desde infancia.',patterns:'Victimización reiterada y escalada.',legal:'Ejecutada en 2002.',victims:'7 confirmadas'},
+'Dennis Rader':{intro:'Dennis Rader (1945–), BTK.',psycho:'Necesidad de control, narcisismo, ritualización.',social:'Vida familiar estable.',patterns:'Comunicación con autoridades y ritualización.',legal:'Cadenas perpetuas.',victims:'10 confirmadas'},
+'Gary Ridgway':{intro:'Gary Ridgway (1949–), Green River Killer.',psycho:'Psicopatía, compulsión, bajo coeficiente emocional.',social:'Historia de violencia familiar.',patterns:'Alta repetición y ocultamiento.',legal:'Cadenas perpetuas.',victims:'71+ confirmadas'},
+'Andrei Chikatilo':{intro:'Andrei Chikatilo (1936–1994), Unión Soviética.',psycho:'Psicopatía con disfunciones sexuales.',social:'Contexto de represión soviética.',patterns:'Movilidad ferroviaria.',legal:'Ejecutado en 1994.',victims:'52 confirmadas'},
+'Pedro Alonso López':{intro:'Pedro Alonso López (1948–), Monstruo de los Andes.',psycho:'Trastornos graves de personalidad.',social:'Infancia con abuso extremo.',patterns:'Victimización infantil sistemática.',legal:'Liberado posteriormente.',victims:'110+ confirmadas'},
+'Luis Garavito':{intro:'Luis Garavito (1957–), Colombia.',psycho:'Psicopatía extrema.',social:'Violencia estructural en infancia.',patterns:'Engaño infantil y planificación.',legal:'Múltiples condenas.',victims:'138+ confirmadas'},
+'Charles Manson':{intro:'Charles Manson (1934–2017), líder de secta.',psycho:'Manipulación, narcisismo extremo.',social:'Contracultura y vulnerabilidad juvenil.',patterns:'Control grupal coercitivo.',legal:'Cadenas perpetuas hasta su muerte.',victims:'Indirectas'},
+'Jack the Ripper':{intro:'Asesino no identificado, Londres siglo XIX.',psycho:'Perfil inferido: impulsividad y violencia instrumental.',social:'Contexto urbano marginal.',patterns:'Ataques localizados.',legal:'Nunca identificado.',victims:'5 confirmadas'},
+'H.H. Holmes':{intro:'H.H. Holmes (1861–1896), Chicago.',psycho:'Narcisismo extremo, manipulación.',social:'Contexto de industrialización.',patterns:'Uso de arquitectura para cometer crímenes.',legal:'Ejecutado.',victims:'9–200 estimadas'},
+'David Berkowitz':{intro:'David Berkowitz (1953–), Son of Sam.',psycho:'Delirio, obsesión, antisocial.',social:'Infancia conflictiva.',patterns:'Cartas, ataques aleatorios.',legal:'Cadenas perpetuas.',victims:'6 confirmadas'},
+'Ed Gein':{intro:'Ed Gein (1906–1984), EE.UU.',psycho:'Psicosis severa, trastornos.',social:'Aislamiento social extremo.',patterns:'Conductas post mortem y rituales.',legal:'Internado psiquiátrico.',victims:'2 confirmadas'},
+'Albert Fish':{intro:'Albert Fish (1870–1936), EE.UU.',psycho:'Parafilias severas, psicosis.',social:'Aislamiento social.',patterns:'Cartas y confesiones.',legal:'Ejecutado.',victims:'3 confirmadas'},
+'Peter Sutcliffe':{intro:'Peter Sutcliffe (1946–2020), Reino Unido.',psycho:'Delirios, misoginia.',social:'Contexto de crisis social.',patterns:'Ataques nocturnos.',legal:'Murió en prisión.',victims:'13 confirmadas'},
+'Israel Keyes':{intro:'Israel Keyes (1978–2012), EE.UU.',psycho:'Planificación meticulosa, control alto.',social:'Vida aparentemente normal.',patterns:'Uso de kits ocultos y desplazamiento.',legal:'Suicidio en prisión.',victims:'14 confirmadas'},
+'Bela Kiss':{intro:'Bela Kiss (1877–?), Hungría.',psycho:'Sadismo y manipulación.',social:'Europa prebélica.',patterns:'Anuncios matrimoniales.',legal:'Nunca capturado.',victims:'24 estimadas'},
+'Joachim Kroll':{intro:'Joachim Kroll (1933–1991), Alemania.',psycho:'Retraso cognitivo, compulsividad, psicopatía.',social:'Posguerra alemana.',patterns:'Canibalismo y homicidios.',legal:'Murió en prisión.',victims:'14 confirmadas'}
+};
+
+const killers=Object.keys(killersData);
+
+function setLang(l){ lang=l; render(); }
+
+function renderList(){
+  const ul=document.getElementById('killerList');
+  ul.innerHTML='';
+  killers.forEach((name,i)=>{
+    const li=document.createElement('li');
+    li.textContent=name;
+    li.onclick=()=>showKiller(i);
+    ul.appendChild(li);
+  });
+}
+
+function showKiller(index){
+  currentIndex=index;
+  document.querySelectorAll('.list li').forEach((el,i)=>el.classList.toggle('active',i===index));
+  const name=killers[index];
+  const data=killersData[name];
+  const t=i18n[lang];
+  const c=document.getElementById('content');
+  c.innerHTML=`
+    <div class="hero">
+      <h2>${name}</h2>
+      <div class="badges">
+        <span class="badge">Educativo</span>
+        <span class="badge">Psicología criminal</span>
+        <span class="badge">Contexto social</span>
+      </div>
+      <section><h4>${t.sections.intro}</h4><p>${data.intro}</p></section>
+      <section><h4>${t.sections.psycho}</h4><p>${data.psycho}</p></section>
+      <section><h4>${t.sections.social}</h4><p>${data.social}</p></section>
+      <section><h4>${t.sections.patterns}</h4><p>${data.patterns}</p></section>
+      <section><h4>${t.sections.legal}</h4><p>${data.legal}</p></section>
+      <section><h4>${lang==='es'?'Número de víctimas':'Number of victims'}</h4><p>${data.victims}</p></section>
+      <section><h4>${t.sections.analysis}</h4><p>${lang==='es'?'Estudio ampliado con teorías criminológicas, análisis de riesgo, escalada conductual y evaluación del impacto social.':'Expanded study with criminological theories, risk analysis, behavioral escalation, and social impact evaluation.'}</p></section>
+    </div>
+  `;
+}
+
+function prevKiller(){if(currentIndex>0) showKiller(currentIndex-1);}
+function nextKiller(){if(currentIndex<killers.length-1) showKiller(currentIndex+1);}
+
+function render(){
+  const t=i18n[lang];
+  document.getElementById('disclaimer').textContent=t.disclaimer;
+  document.getElementById('listTitle').textContent=t.listTitle;
+  document.getElementById('footerText').textContent=t.footer;
+  renderList();
+  showKiller(0);
+}
+
+window.onload=render;
+</script>
+</body>
+</html>
